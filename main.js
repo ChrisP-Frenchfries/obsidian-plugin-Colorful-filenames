@@ -5,6 +5,18 @@ const DEFAULT_SETTINGS = {
     part1Color: '#FFD700', // Golden Yellow
     part2Color: '#FFB6C1', // Light Pink
     part1Bold: true,
+    part1Italic: false,
+    part1FontFamily: '', // Empty string means default font
+    part1Opacity: 1.0,
+    part1HoverColor: '#FFD700', // Default to same as non-hover
+    part1HoverOpacity: 1.0,
+
+    part2Bold: false, // Default to false for part2
+    part2Italic: false,
+    part2FontFamily: '',
+    part2Opacity: 1.0,
+    part2HoverColor: '#FFB6C1', // Default to same as non-hover
+    part2HoverOpacity: 1.0,
 };
 
 module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
@@ -60,9 +72,26 @@ module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
             .filename-part1 {
                 color: ${this.settings.part1Color};
                 ${this.settings.part1Bold ? 'font-weight: bold;' : ''}
+                ${this.settings.part1Italic ? 'font-style: italic;' : ''}
+                ${this.settings.part1FontFamily ? `font-family: "${this.settings.part1FontFamily}";` : ''}
+                opacity: ${this.settings.part1Opacity};
             }
             .filename-part2 {
                 color: ${this.settings.part2Color};
+                ${this.settings.part2Bold ? 'font-weight: bold;' : ''}
+                ${this.settings.part2Italic ? 'font-style: italic;' : ''}
+                ${this.settings.part2FontFamily ? `font-family: "${this.settings.part2FontFamily}";` : ''}
+                opacity: ${this.settings.part2Opacity};
+            }
+
+            /* Hover styles */
+            .nav-file-title:hover .filename-part1 {
+                color: ${this.settings.part1HoverColor};
+                opacity: ${this.settings.part1HoverOpacity};
+            }
+            .nav-file-title:hover .filename-part2 {
+                color: ${this.settings.part2HoverColor};
+                opacity: ${this.settings.part2HoverOpacity};
             }
         `;
         console.log("Colorful Filenames Plugin: Dynamic CSS applied.");
@@ -284,6 +313,68 @@ class ColorfulFilenamesSettingTab extends obsidian.PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
+        // Part 1 Italic setting
+        new obsidian.Setting(containerEl)
+            .setName('First Part Italic')
+            .setDesc('Make the first part of the filename italic.')
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.part1Italic)
+                .onChange(async (value) => {
+                    this.plugin.settings.part1Italic = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 1 Font Family setting
+        new obsidian.Setting(containerEl)
+            .setName('First Part Font Family')
+            .setDesc('Specify a font family for the first part of the filename (e.g., "Arial", "Courier New"). Leave empty for default.')
+            .addText(text => text
+                .setPlaceholder('e.g., "Arial"')
+                .setValue(this.plugin.settings.part1FontFamily)
+                .onChange(async (value) => {
+                    this.plugin.settings.part1FontFamily = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 1 Opacity setting
+        new obsidian.Setting(containerEl)
+            .setName('First Part Opacity')
+            .setDesc('Set the transparency for the first part of the filename (0.0 to 1.0).')
+            .addSlider(slider => slider
+                .setLimits(0, 1, 0.05)
+                .setValue(this.plugin.settings.part1Opacity)
+                .setDynamicTooltip()
+                .onChange(async (value) => {
+                    this.plugin.settings.part1Opacity = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 1 Hover Color setting
+        new obsidian.Setting(containerEl)
+            .setName('First Part Hover Color')
+            .setDesc('The color for the first part of the filename when hovered over.')
+            .addColorPicker(color => color
+                .setValue(this.plugin.settings.part1HoverColor)
+                .onChange(async (value) => {
+                    this.plugin.settings.part1HoverColor = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 1 Hover Opacity setting
+        new obsidian.Setting(containerEl)
+            .setName('First Part Hover Opacity')
+            .setDesc('Set the transparency for the first part of the filename when hovered over (0.0 to 1.0).')
+            .addSlider(slider => slider
+                .setLimits(0, 1, 0.05)
+                .setValue(this.plugin.settings.part1HoverOpacity)
+                .setDynamicTooltip()
+                .onChange(async (value) => {
+                    this.plugin.settings.part1HoverOpacity = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        containerEl.createEl('h3', { text: 'Second Part Settings' });
+
         // Part 2 Color setting
         new obsidian.Setting(containerEl)
             .setName('Second Part Color')
@@ -292,6 +383,77 @@ class ColorfulFilenamesSettingTab extends obsidian.PluginSettingTab {
                 .setValue(this.plugin.settings.part2Color)
                 .onChange(async (value) => {
                     this.plugin.settings.part2Color = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 2 Bold setting
+        new obsidian.Setting(containerEl)
+            .setName('Second Part Bold')
+            .setDesc('Make the second part of the filename bold.')
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.part2Bold)
+                .onChange(async (value) => {
+                    this.plugin.settings.part2Bold = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 2 Italic setting
+        new obsidian.Setting(containerEl)
+            .setName('Second Part Italic')
+            .setDesc('Make the second part of the filename italic.')
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.part2Italic)
+                .onChange(async (value) => {
+                    this.plugin.settings.part2Italic = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 2 Font Family setting
+        new obsidian.Setting(containerEl)
+            .setName('Second Part Font Family')
+            .setDesc('Specify a font family for the second part of the filename (e.g., "Arial", "Courier New"). Leave empty for default.')
+            .addText(text => text
+                .setPlaceholder('e.g., "Verdana"')
+                .setValue(this.plugin.settings.part2FontFamily)
+                .onChange(async (value) => {
+                    this.plugin.settings.part2FontFamily = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 2 Opacity setting
+        new obsidian.Setting(containerEl)
+            .setName('Second Part Opacity')
+            .setDesc('Set the transparency for the second part of the filename (0.0 to 1.0).')
+            .addSlider(slider => slider
+                .setLimits(0, 1, 0.05)
+                .setValue(this.plugin.settings.part2Opacity)
+                .setDynamicTooltip()
+                .onChange(async (value) => {
+                    this.plugin.settings.part2Opacity = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 2 Hover Color setting
+        new obsidian.Setting(containerEl)
+            .setName('Second Part Hover Color')
+            .setDesc('The color for the second part of the filename when hovered over.')
+            .addColorPicker(color => color
+                .setValue(this.plugin.settings.part2HoverColor)
+                .onChange(async (value) => {
+                    this.plugin.settings.part2HoverColor = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        // Part 2 Hover Opacity setting
+        new obsidian.Setting(containerEl)
+            .setName('Second Part Hover Opacity')
+            .setDesc('Set the transparency for the second part of the filename when hovered over (0.0 to 1.0).')
+            .addSlider(slider => slider
+                .setLimits(0, 1, 0.05)
+                .setValue(this.plugin.settings.part2HoverOpacity)
+                .setDynamicTooltip()
+                .onChange(async (value) => {
+                    this.plugin.settings.part2HoverOpacity = value;
                     await this.plugin.saveSettings();
                 }));
     }

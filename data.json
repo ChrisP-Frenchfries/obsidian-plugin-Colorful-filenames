@@ -2,5 +2,16 @@
   "separator": "(",
   "part1Color": "#4af2f0",
   "part2Color": "#b03636",
-  "part1Bold": true
+  "part1Bold": true,
+  "part1Italic": false,
+  "part1FontFamily": "",
+  "part1Opacity": 1,
+  "part1HoverColor": "#FFD700",
+  "part1HoverOpacity": 1,
+  "part2Bold": false,
+  "part2Italic": true,
+  "part2FontFamily": "",
+  "part2Opacity": 1,
+  "part2HoverColor": "#FFB6C1",
+  "part2HoverOpacity": 1
 }
