@@ -1,0 +1,9 @@
+{
+    "id": "colorful-filenames",
+    "name": "Colorful Filenames",
+    "version": "1.0.0",
+    "minAppVersion": "0.15.0",
+    "description": "Applique différentes couleurs aux parties des noms de fichiers dans l'explorateur.",
+    "author": "Vous",
+    "isDesktopOnly": false
+}
