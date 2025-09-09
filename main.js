@@ -1,5 +1,15 @@
 const obsidian = require('obsidian');
 
+// Debounce utility function
+function debounce(func, wait) {
+    let timeout;
+    return function (...args) {
+        const context = this;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(context, args), wait);
+    };
+}
+
 const DEFAULT_SETTINGS = {
     separator: '⟨',
     part1Color: '#FFD700', // Golden Yellow
@@ -22,6 +32,7 @@ const DEFAULT_SETTINGS = {
 module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
     settings;
     fileExplorerObserver; // Store the observer instance
+    debouncedRefreshFileExplorerColors; // Store the debounced function
 
     async onload() {
         console.log("Colorful Filenames Plugin: Loading...");
@@ -56,7 +67,11 @@ module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
     async saveSettings() {
         await this.saveData(this.settings);
         await this.applySettingsCss(); // Re-apply CSS when settings change
-        this.refreshFileExplorerColors(); // Trigger a re-scan of the file explorer to update colors
+        if (this.debouncedRefreshFileExplorerColors) {
+            this.debouncedRefreshFileExplorerColors(); // Trigger a debounced re-scan of the file explorer to update colors
+        } else {
+            this.refreshFileExplorerColors(); // Fallback if debounced function not yet initialized
+        }
     }
 
     async applySettingsCss() {
@@ -140,7 +155,11 @@ module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
                         if (currentFileExplorer) {
                             this.fileExplorerObserver.observe(currentFileExplorer, { childList: true, subtree: true, characterData: true, attributes: true });
                         }
-                        this.refreshFileExplorerColors(); // Re-scan to apply colors to the (potentially) newly renamed file
+                        if (this.debouncedRefreshFileExplorerColors) {
+                            this.debouncedRefreshFileExplorerColors(); // Use the debounced version here
+                        } else {
+                            this.refreshFileExplorerColors(); // Fallback if debounced function not yet initialized
+                        }
                     }
                 }, 100); // Small delay
             }
@@ -233,6 +252,9 @@ module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
             }
             console.log("Colorful Filenames: File explorer found. Setting up observer.", fileExplorer);
 
+            // Create a debounced version of refreshFileExplorerColors
+            this.debouncedRefreshFileExplorerColors = debounce(this.refreshFileExplorerColors.bind(this), 400); // 400ms debounce time
+
             this.fileExplorerObserver = new MutationObserver((mutationsList) => {
                 // Re-query fileExplorer in case it was removed/re-added
                 const currentFileExplorer = document.querySelector('.workspace-leaf-content[data-type="file-explorer"] .nav-files-container');
@@ -241,8 +263,17 @@ module.exports = class ColorfulFilenamesPlugin extends obsidian.Plugin {
                     return;
                 }
 
-                console.log("Colorful Filenames: Mutation detected in file explorer! Re-scanning all files.");
-                currentFileExplorer.querySelectorAll('.nav-file').forEach(fileElement => this.colorizeFilename(fileElement, this.fileExplorerObserver));
+                // Only trigger the debounced function if actual changes occurred that might affect filenames
+                const relevantMutation = mutationsList.some(mutation =>
+                    mutation.type === 'childList' ||
+                    (mutation.type === 'attributes' && (mutation.attributeName === 'class' || mutation.attributeName === 'style')) ||
+                    mutation.type === 'characterData'
+                );
+
+                if (relevantMutation) {
+                    console.log("Colorful Filenames: Mutation detected in file explorer! Triggering debounced re-scan.");
+                    this.debouncedRefreshFileExplorerColors();
+                }
             });
 
             // Observe all types of changes for maximum robustness.
